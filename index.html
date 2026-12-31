@@ -281,6 +281,7 @@
           <label class="secondary" for="import-data-input">↑ I-import ang workbook data</label>
           <input id="import-data-input" type="file" accept="application/json,.json" hidden>
         </section>
+        <p class="reading-note" id="roster-count-note">Kinukuha ang listahan ng mga customer…</p>
         <p class="reading-note">Dalawang reading bawat buwan (ika-10 at ika-25). Pumili ng taga-reading sa bawat entry para masubaybayan kapag nagpapalit ang naka-assign.</p>
         <section class="reading-summary">
           <article class="card reading-kpi"><span>Mga reading sa filter</span><strong id="reading-count">0</strong></article>
@@ -391,6 +392,10 @@
       const collectorFilter = byId("collector-filter");
       const dialog = byId("transaction-dialog");
       const form = byId("transaction-form");
+      let rosterPromise = Promise.resolve();
+      let rosterLoaded = false;
+      let rosterLoadError = false;
+      let decemberBaselineCount = 0;
       let transactions = loadTransactions();
       let consumers = loadStoredArray(CONSUMER_KEY, (item) =>
         item && typeof item.id === "string" && typeof item.name === "string" &&
@@ -409,6 +414,7 @@
         collector: String(item.collector || ""), status: Object.hasOwn(statusInfo, item.status) ? item.status : "member",
         rate: Number.isFinite(Number(item.rate)) ? Number(item.rate) : statusInfo.member.rate,
         paid: item.paid === true,
+        continuationOnly: item.continuationOnly === true,
         ...(item.amountDue !== null && item.amountDue !== undefined && Number.isFinite(Number(item.amountDue))
           ? { amountDue: Number(item.amountDue) } : {})
       }));
@@ -485,6 +491,7 @@
         return item.current >= item.previous ? item.current - item.previous : null;
       }
       function readingBill(item) {
+        if (item.continuationOnly) return null;
         const usage = readingUsage(item);
         if (usage === null) return null;
         return Number.isFinite(item.amountDue) ? item.amountDue : usage * item.rate;
@@ -622,6 +629,11 @@
         renderCollectors(items);
         renderTransactions(filteredTransactions(true));
         renderReadings();
+        if (rosterLoaded) {
+          byId("roster-count-note").textContent = rosterLoadError
+            ? `Hindi ma-load ang public list. May ${consumers.length} customer na naka-save sa device na ito.`
+            : `${consumers.length} customer ang nasa listahan para sa bagong reading. May December 25 reading na naka-ready para sa ${decemberBaselineCount} customer; ang iba ay kailangang lagyan ng previous reading.`;
+        }
       }
 
       function renderReadings() {
@@ -653,10 +665,10 @@
             <td>${escapeHtml(consumer?.group || "—")} / ${escapeHtml(consumer?.meter || "—")}</td>
             <td>${item.previous.toLocaleString("fil-PH")}</td><td>${item.current.toLocaleString("fil-PH")}</td>
             <td>${usage === null ? '<span class="review-reading">Suriin</span>' : usage.toLocaleString("fil-PH") + " m³"}</td>
-            <td>${escapeHtml(statusInfo[item.status].label)} · ₱${item.rate}/m³</td>
+            <td>${item.continuationOnly ? "December baseline" : `${escapeHtml(statusInfo[item.status].label)} · ₱${item.rate}/m³`}</td>
             <td>${bill === null ? "—" : peso.format(bill)}</td>
-            <td>${escapeHtml(item.collector || "—")}</td>
-            <td><button class="secondary payment-toggle" data-id="${escapeHtml(item.id)}" type="button" ${bill === 0 ? "disabled" : ""}>${item.paid ? "Bayad" : bill === 0 ? "Walang singil" : "Markahang bayad"}</button></td>
+            <td>${escapeHtml(item.continuationOnly ? "—" : item.collector || "—")}</td>
+            <td>${item.continuationOnly ? "—" : `<button class="secondary payment-toggle" data-id="${escapeHtml(item.id)}" type="button" ${bill === 0 ? "disabled" : ""}>${item.paid ? "Bayad" : bill === 0 ? "Walang singil" : "Markahang bayad"}</button>`}</td>
             <td><button class="icon-button delete-reading" data-id="${escapeHtml(item.id)}" type="button" aria-label="Burahin ang reading ni ${escapeHtml(consumer?.name || "")}">×</button></td>
           </tr>`;
         }).join("");
@@ -855,12 +867,20 @@
           const knownReadings = new Set(readings.map((item) => item.id));
           const knownTransactions = new Set(transactions.map((item) => item.id));
           const newConsumers = incomingConsumers.filter((item) => !knownConsumers.has(item.id));
+          const baselineUpgrades = incomingReadings.filter((item) =>
+            knownReadings.has(item.id) && readings.some((stored) => stored.id === item.id && stored.continuationOnly)
+          );
+          const upgradedReadingIds = new Set(baselineUpgrades.map((item) => item.id));
           const newReadings = incomingReadings.filter((item) => !knownReadings.has(item.id));
           const newTransactions = incomingTransactions.filter((item) => !knownTransactions.has(item.id));
           if (!window.confirm(`I-import ang ${newConsumers.length} consumer, ${newReadings.length} reading, at ${newTransactions.length} transaksyon? Hindi buburahin ang kasalukuyang data.`)) return;
           const old = { consumers, readings, transactions };
           consumers = [...consumers, ...newConsumers];
-          readings = [...readings, ...newReadings];
+          readings = [
+            ...readings.filter((item) => !upgradedReadingIds.has(item.id)),
+            ...baselineUpgrades,
+            ...newReadings
+          ];
           transactions = [...transactions, ...newTransactions];
           if (!saveStoredArray(CONSUMER_KEY, consumers) ||
               !saveStoredArray(READING_KEY, readings) ||
@@ -881,7 +901,7 @@
         const current = new Date();
         const defaultMonth = "2026-12";
         const firstYear = Math.min(2026, current.getFullYear());
-        const lastYear = Math.max(2026, current.getFullYear());
+        const lastYear = Math.max(2027, current.getFullYear() + 1);
         const options = [];
         for (let year = firstYear; year <= lastYear; year++) {
           for (let month = 1; month <= 12; month++) {
@@ -946,6 +966,61 @@
         byId("reading-dialog").showModal();
       }
 
+      async function loadPublicRoster() {
+        try {
+          const response = await fetch("./consumer-roster.json", { cache: "no-cache" });
+          if (!response.ok) throw new Error(`HTTP ${response.status}`);
+          const data = await response.json();
+          if (!data || !Array.isArray(data.consumers) || data.consumers.length !== 138 ||
+              !Array.isArray(data.readings) || data.readings.some((item) =>
+                !item || typeof item.consumerId !== "string" || item.continuationOnly !== true ||
+                !["2026-12-10", "2026-12-25"].includes(item.date) ||
+                !Number.isFinite(Number(item.previous)) || !Number.isFinite(Number(item.current))
+              ) || data.consumers.some((item) =>
+            !item || typeof item.id !== "string" || typeof item.name !== "string"
+          )) {
+            throw new Error("Hindi valid ang public customer list o December readings.");
+          }
+          const ids = new Set(consumers.map((item) => item.id));
+          const names = new Set(consumers.map((item) => item.name.trim().toLocaleLowerCase("fil")));
+          const added = data.consumers.filter((item) => {
+            const name = item.name.trim().toLocaleLowerCase("fil");
+            if (ids.has(item.id) || names.has(name)) return false;
+            ids.add(item.id);
+            names.add(name);
+            return true;
+          }).map((item) => ({
+            id: item.id, name: item.name.trim(), meter: String(item.meter || ""),
+            group: String(item.group || ""), status: "member", collector: ""
+          }));
+          const knownConsumerIds = new Set([...consumers, ...added].map((item) => item.id));
+          const knownReadingIds = new Set(readings.map((item) => item.id));
+          decemberBaselineCount = new Set(data.readings
+            .filter((item) => item.date === "2026-12-25")
+            .map((item) => item.consumerId)).size;
+          const seededReadings = data.readings.filter((item) =>
+            knownConsumerIds.has(item.consumerId) && !knownReadingIds.has(item.id)
+          ).map((item) => ({
+            id: item.id, consumerId: item.consumerId, date: item.date,
+            previous: Number(item.previous), current: Number(item.current),
+            collector: "", status: "member", rate: statusInfo.member.rate,
+            paid: false, continuationOnly: true
+          }));
+          if (added.length) {
+            consumers = [...consumers, ...added];
+          }
+          if (seededReadings.length) readings = [...readings, ...seededReadings];
+          if (added.length) saveStoredArray(CONSUMER_KEY, consumers);
+          if (seededReadings.length) saveStoredArray(READING_KEY, readings);
+        } catch (error) {
+          rosterLoadError = true;
+          window.alert(`Hindi ma-load ang public customer list. ${error.message}`);
+        } finally {
+          rosterLoaded = true;
+          render();
+        }
+      }
+
       byId("add-button").addEventListener("click", () => {
         byId("date-input").value = `${selectedMonth()}-${String(new Date().getDate()).padStart(2, "0")}`;
         const lastDay = new Date(Number(selectedMonth().slice(0, 4)), Number(selectedMonth().slice(5, 7)), 0).getDate();
@@ -993,7 +1068,10 @@
       byId("print-collection-button").addEventListener("click", printCollectionList);
       byId("nav-finance").addEventListener("click", () => setPage("finance"));
       byId("nav-readings").addEventListener("click", () => setPage("readings"));
-      byId("add-reading-button").addEventListener("click", openReadingDialog);
+      byId("add-reading-button").addEventListener("click", async () => {
+        await rosterPromise;
+        openReadingDialog();
+      });
       byId("add-consumer-button").addEventListener("click", () => {
         byId("consumer-form").reset();
         byId("consumer-dialog").showModal();
@@ -1105,6 +1183,7 @@
       });
       populateMonths();
       render();
+      rosterPromise = loadPublicRoster();
     })();
   </script>
 </body>
