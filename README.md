@@ -17,4 +17,4 @@ Static website ang app. Nananatili sa browser/device ang imported workbook, pang
 
 ## Deployment
 
-Ang `.github/workflows/pages.yml` ay nagde-deploy ng `site/` sa GitHub Pages kapag may push sa `main`. I-enable ang Pages gamit ang GitHub Actions bilang deployment source.
+Nasa `gh-pages` branch ang static website. Sa repository **Settings → Pages**, piliin ang **Deploy from a branch**, branch na `gh-pages`, at folder na `/(root)`. Nasa `main` branch ang source code at gabay.
