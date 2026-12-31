@@ -13,7 +13,7 @@ Public, mobile-friendly dashboard para sa bi-monthly meter readings, singil, kol
 
 ## Privacy at data
 
-Static website ang app. Nananatili sa browser/device ang imported workbook, pangalan, readings, koleksyon, at gastos; hindi ito ipinapadala o sini-sync sa GitHub Pages. Dahil public ang site, huwag maglagay ng personal na records sa source code o mag-commit ng workbook/import/backup files. I-import ang workbook data sa app pagkatapos buksan ang site.
+Static website ang app. Public ang roster ng 138 customer (pangalan, meter number, at group) pati ang kanilang December 10 at December 25 meter readings para magamit bilang baseline sa susunod na reading. Nananatiling lokal sa browser/device ang anumang bagong readings, bayad, koleksyon, at gastos; hindi ito ipinapadala o sini-sync sa GitHub Pages. Huwag mag-commit ng workbook o backup files.
 
 ## Deployment
 
