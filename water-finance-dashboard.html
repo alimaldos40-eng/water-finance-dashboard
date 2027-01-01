@@ -1,0 +1,1111 @@
+<!doctype html>
+<html lang="fil">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#f4f7f8">
+  <link rel="icon" href="data:,">
+  <title>Dashboard ng Kita at Gastos</title>
+  <style>
+    :root {
+      color-scheme: light;
+      --ink: #182b35;
+      --muted: #71818a;
+      --line: #e4eaec;
+      --paper: #fff;
+      --canvas: #f4f7f8;
+      --teal: #087e77;
+      --teal-light: #e6f5f2;
+      --green: #18875b;
+      --red: #cb554c;
+      --nav: #142b36;
+      font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    }
+    * { box-sizing: border-box; }
+    body { margin: 0; background: var(--canvas); color: var(--ink); }
+    button, input, select { font: inherit; }
+    button { cursor: pointer; }
+    .layout { min-height: 100vh; }
+    .sidebar {
+      position: fixed; inset: 0 auto 0 0; width: 238px; padding: 27px 18px;
+      background: var(--nav); color: #fff; display: flex; flex-direction: column;
+    }
+    .brand { display: flex; align-items: center; gap: 12px; padding: 0 9px 35px; }
+    .brand-mark {
+      width: 38px; height: 38px; display: grid; place-items: center; border-radius: 12px;
+      background: #d4f1eb; color: #087e77; font-size: 20px; font-weight: 800;
+    }
+    .brand-name { font-size: 14px; font-weight: 750; line-height: 1.25; letter-spacing: .01em; }
+    .nav-label { padding: 0 11px; color: #91a6ae; font-size: 10px; font-weight: 750; letter-spacing: .13em; text-transform: uppercase; }
+    .nav-item { width: 100%; margin-top: 8px; padding: 12px 13px; border: 0; border-radius: 9px; color: #c7d5d8; text-align: left; font-size: 13px; font-weight: 650; background: transparent; }
+    .nav-item:hover, .nav-item.active { color: #fff; background: #23404a; }
+    .nav-icon { margin-right: 10px; }
+    .side-note { margin-top: auto; padding: 14px; border: 1px solid #35505a; border-radius: 11px; color: #c7d5d8; font-size: 11px; line-height: 1.55; }
+    .side-note strong { display: block; margin-bottom: 5px; color: #fff; font-size: 12px; }
+    main { margin-left: 238px; padding: 34px 42px 50px; max-width: 1600px; }
+    .topline { display: flex; align-items: flex-start; justify-content: space-between; gap: 20px; margin-bottom: 28px; }
+    .eyebrow { color: var(--teal); font-size: 11px; font-weight: 800; letter-spacing: .13em; text-transform: uppercase; }
+    h1 { margin: 7px 0 6px; font-size: clamp(25px, 3vw, 33px); letter-spacing: -.04em; }
+    .subtitle { margin: 0; color: var(--muted); font-size: 13px; }
+    .primary, .secondary, .icon-button {
+      border: 0; border-radius: 9px; font-size: 12px; font-weight: 700; transition: .15s ease;
+    }
+    .primary { padding: 12px 16px; background: var(--teal); color: white; box-shadow: 0 4px 9px #087e7726; }
+    .primary:hover { background: #066c66; transform: translateY(-1px); }
+    .secondary { padding: 10px 13px; background: #fff; color: var(--ink); border: 1px solid var(--line); }
+    .secondary:hover { border-color: #b9c9cd; }
+    .filters { display: flex; flex-wrap: wrap; align-items: end; gap: 12px; padding: 16px; margin-bottom: 18px; background: var(--paper); border: 1px solid var(--line); border-radius: 13px; }
+    .field { display: grid; gap: 6px; min-width: 175px; }
+    .field label, .form-field label { color: #65767f; font-size: 10px; font-weight: 750; letter-spacing: .075em; text-transform: uppercase; }
+    select, input { min-height: 39px; padding: 9px 11px; color: var(--ink); background: #fff; border: 1px solid #dce5e7; border-radius: 8px; outline: none; }
+    select:focus, input:focus { border-color: var(--teal); box-shadow: 0 0 0 3px #087e7715; }
+    .filters .secondary { min-height: 39px; margin-left: auto; }
+    .kpis { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 14px; margin-bottom: 18px; }
+    .card { background: var(--paper); border: 1px solid var(--line); border-radius: 13px; }
+    .kpi { min-height: 126px; padding: 17px 18px; }
+    .kpi-head { display: flex; justify-content: space-between; align-items: center; color: var(--muted); font-size: 11px; font-weight: 650; }
+    .kpi-icon { width: 29px; height: 29px; display: grid; place-items: center; border-radius: 9px; background: #f1f5f6; font-size: 14px; }
+    .kpi-value { margin-top: 14px; font-size: clamp(20px, 2.6vw, 27px); font-weight: 780; letter-spacing: -.045em; white-space: nowrap; }
+    .kpi-foot { margin-top: 4px; color: #9aa7ab; font-size: 10px; }
+    .income .kpi-icon, .income .kpi-value { color: var(--green); }
+    .expense .kpi-icon, .expense .kpi-value { color: var(--red); }
+    .net .kpi-icon { color: var(--teal); background: var(--teal-light); }
+    .content-grid { display: grid; grid-template-columns: minmax(0, 1.6fr) minmax(280px, .9fr); gap: 16px; margin-bottom: 18px; }
+    .panel { padding: 19px 20px; }
+    .panel-heading { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; }
+    h2 { margin: 0; font-size: 14px; letter-spacing: -.015em; }
+    .panel-caption { margin: 5px 0 0; color: var(--muted); font-size: 11px; }
+    .chart { height: 183px; display: grid; grid-template-columns: repeat(12, minmax(22px, 1fr)); align-items: end; gap: 10px; padding: 20px 0 0; }
+    .bar-month { height: 100%; min-width: 0; display: flex; flex-direction: column; justify-content: end; align-items: center; gap: 8px; cursor: pointer; }
+    .bar-value { color: #87959a; font-size: 9px; white-space: nowrap; }
+    .bar-pair { width: 100%; height: 112px; display: flex; align-items: end; justify-content: center; gap: 3px; }
+    .bar-track { width: min(40%, 15px); height: 100%; display: flex; align-items: end; overflow: hidden; border-radius: 4px 4px 2px 2px; background: #f1f5f5; }
+    .bar-fill { width: 100%; min-height: 2px; border-radius: 4px 4px 2px 2px; transition: height .2s ease; }
+    .bar-fill.income-fill { background: #83c9bd; }
+    .bar-fill.expense-fill { background: #efaaa2; }
+    .bar-month.selected .bar-fill.income-fill { background: var(--teal); }
+    .bar-month.selected .bar-fill.expense-fill { background: var(--red); }
+    .bar-label { color: #7a898e; font-size: 9px; }
+    .chart-legend { display: flex; gap: 13px; margin-top: 9px; color: var(--muted); font-size: 10px; }
+    .legend-dot { display: inline-block; width: 8px; height: 8px; margin-right: 5px; border-radius: 50%; vertical-align: 0; }
+    .collector-list { display: grid; gap: 13px; margin-top: 22px; }
+    .collector-row { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 8px 12px; align-items: center; }
+    .collector-name { overflow: hidden; color: #495c65; font-size: 11px; text-overflow: ellipsis; white-space: nowrap; }
+    .collector-amount { color: var(--ink); font-size: 11px; font-weight: 700; }
+    .collector-meter { grid-column: 1 / -1; height: 5px; overflow: hidden; border-radius: 8px; background: #eef2f3; }
+    .collector-meter span { display: block; height: 100%; border-radius: inherit; background: #83c9bd; }
+    .empty-collectors { margin: 22px 0 0; color: #97a4a8; font-size: 11px; }
+    .table-panel { padding: 0; overflow: hidden; }
+    .table-top { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 18px 20px; }
+    .table-actions { display: flex; align-items: center; gap: 8px; }
+    .search { width: 190px; min-height: 35px; font-size: 11px; }
+    .table-wrap { overflow-x: auto; }
+    table { width: 100%; border-collapse: collapse; min-width: 700px; text-align: left; }
+    th { padding: 10px 18px; color: #839197; background: #f9fbfb; border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); font-size: 9px; font-weight: 800; letter-spacing: .08em; text-transform: uppercase; }
+    td { padding: 12px 18px; border-bottom: 1px solid #edf1f2; font-size: 11px; }
+    tbody tr:last-child td { border-bottom: 0; }
+    .transaction-title { font-weight: 700; }
+    .transaction-sub { margin-top: 3px; color: #8b989d; font-size: 10px; }
+    .type-pill { display: inline-block; padding: 4px 7px; border-radius: 20px; font-size: 9px; font-weight: 750; }
+    .type-income { color: #177b56; background: #e8f6ef; }
+    .type-expense { color: #b34943; background: #fff0ee; }
+    .amount-income { color: var(--green); font-weight: 750; }
+    .amount-expense { color: var(--red); font-weight: 750; }
+    .icon-button { padding: 5px 8px; background: transparent; color: #94a0a4; font-size: 15px; }
+    .icon-button:hover { background: #fff0ee; color: var(--red); }
+    .empty-row { padding: 38px 20px; color: #89979c; text-align: center; font-size: 12px; line-height: 1.6; }
+    .footnote { margin: 13px 2px 0; color: #87959a; font-size: 10px; line-height: 1.5; }
+    .reading-summary { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; margin-bottom: 18px; }
+    .reading-kpi { padding: 17px 18px; }
+    .reading-kpi span { color: var(--muted); font-size: 11px; font-weight: 650; }
+    .reading-kpi strong { display: block; margin-top: 11px; font-size: 24px; letter-spacing: -.04em; }
+    .reading-note { margin: 0 0 16px; padding: 12px 14px; border: 1px solid #d6eae5; border-radius: 10px; color: #456a64; background: #eff8f5; font-size: 11px; line-height: 1.5; }
+    .review-reading { color: #a15c17; font-weight: 700; }
+    .reading-consumer { font-weight: 700; }
+    .reading-controls { display: flex; align-items: center; flex-wrap: wrap; gap: 10px; }
+    .reading-controls select { min-width: 140px; }
+    dialog { width: min(440px, calc(100% - 30px)); padding: 0; border: 0; border-radius: 15px; box-shadow: 0 25px 80px #10252b42; }
+    dialog::backdrop { background: #132d35a3; backdrop-filter: blur(2px); }
+    .dialog-head { display: flex; justify-content: space-between; align-items: center; padding: 19px 21px; border-bottom: 1px solid var(--line); }
+    .dialog-head h2 { font-size: 16px; }
+    .dialog-body { display: grid; gap: 14px; padding: 20px 21px 22px; }
+    .form-field { display: grid; gap: 7px; }
+    .form-field input, .form-field select { width: 100%; }
+    .form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+    .dialog-actions { display: flex; justify-content: flex-end; gap: 9px; padding-top: 4px; }
+    .visually-hidden { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; border: 0; }
+    @media (max-width: 1050px) {
+      main { padding: 28px 25px 40px; }
+      .sidebar { width: 205px; }
+      main { margin-left: 205px; }
+      .kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .content-grid { grid-template-columns: 1fr; }
+    }
+    @media (max-width: 680px) {
+      .sidebar { position: static; width: auto; height: 64px; padding: 12px 17px; flex-direction: row; align-items: center; }
+      .brand { padding: 0; }
+      .brand-mark { width: 34px; height: 34px; }
+      .sidebar { height: auto; min-height: 64px; flex-wrap: wrap; }
+      .brand { width: 100%; }
+      .nav-label, .side-note { display: none; }
+      .nav-item { width: calc(50% - 5px); margin: 8px 0 0; padding: 9px 10px; font-size: 11px; }
+      main { margin-left: 0; padding: 24px 15px 35px; }
+      .topline { margin-bottom: 20px; }
+      .topline .primary { padding: 10px 11px; white-space: nowrap; }
+      .subtitle { max-width: 260px; line-height: 1.45; }
+      .filters { gap: 9px; padding: 12px; }
+      .field { flex: 1; min-width: 135px; }
+      .filters .secondary { margin-left: 0; }
+      .kpis, .reading-summary { gap: 9px; }
+      .kpi { min-height: 112px; padding: 13px; }
+      .kpi-head { font-size: 10px; }
+      .kpi-value { margin-top: 12px; font-size: 21px; }
+      .reading-kpi { padding: 13px; }
+      .reading-kpi strong { font-size: 19px; }
+      .panel { padding: 16px; }
+      .chart { gap: 5px; }
+      .bar-value { font-size: 8px; }
+      .table-top { align-items: flex-start; flex-direction: column; padding: 16px; }
+      .table-actions { width: 100%; }
+      .search { flex: 1; width: auto; }
+    }
+  </style>
+</head>
+<body>
+  <div class="layout">
+    <aside class="sidebar" aria-label="Pangunahing menu">
+      <div class="brand">
+        <div class="brand-mark" aria-hidden="true">≋</div>
+        <div class="brand-name">Tubig<br>Finance</div>
+      </div>
+      <div class="nav-label">Pamamahala</div>
+      <button class="nav-item active" id="nav-finance" type="button"><span class="nav-icon" aria-hidden="true">▦</span>Pananalapi</button>
+      <button class="nav-item" id="nav-readings" type="button"><span class="nav-icon" aria-hidden="true">◉</span>Consumers at readings</button>
+      <div class="side-note">
+        <strong>Paalaala sa kita</strong>
+        Bayad lang ang kasama sa kita kapag minarkahang nakolekta. Hindi awtomatikong itinuturing na bayad ang mga imported na singil.
+      </div>
+    </aside>
+
+    <main>
+      <header class="topline">
+        <div>
+          <div class="eyebrow" id="page-eyebrow">Ulat pinansyal · 2026</div>
+          <h1 id="page-title">Dashboard ng kita at gastos</h1>
+          <p class="subtitle" id="page-subtitle">Subaybayan ang nakolekta at nagastos kada buwan at collector.</p>
+        </div>
+        <div id="finance-actions"><button class="primary" id="add-button" type="button">＋ Magdagdag ng tala</button></div>
+        <div id="reading-actions" hidden>
+          <button class="secondary" id="add-consumer-button" type="button">＋ Consumer</button>
+          <button class="primary" id="add-reading-button" type="button">＋ Bagong reading</button>
+        </div>
+      </header>
+
+      <div id="finance-view">
+      <section class="filters" aria-label="Mga filter">
+        <div class="field">
+          <label for="month-filter">Buwan</label>
+          <select id="month-filter" aria-label="Piliin ang buwan"></select>
+        </div>
+        <div class="field">
+          <label for="collector-filter">Collector</label>
+          <select id="collector-filter"><option value="">Lahat ng collector</option></select>
+        </div>
+        <button class="secondary" id="export-button" type="button">↓ I-download ang CSV</button>
+      </section>
+
+      <section class="kpis" aria-label="Buod ng buwan">
+        <article class="card kpi income">
+          <div class="kpi-head"><span>Kabuuang kita</span><span class="kpi-icon" aria-hidden="true">↗</span></div>
+          <div class="kpi-value" id="income-total">₱0.00</div>
+          <div class="kpi-foot" id="income-count">0 tala ng kita</div>
+        </article>
+        <article class="card kpi expense">
+          <div class="kpi-head"><span>Kabuuang gastos</span><span class="kpi-icon" aria-hidden="true">↘</span></div>
+          <div class="kpi-value" id="expense-total">₱0.00</div>
+          <div class="kpi-foot" id="expense-count">0 tala ng gastos</div>
+        </article>
+        <article class="card kpi net">
+          <div class="kpi-head"><span>Tubo / netong kita</span><span class="kpi-icon" aria-hidden="true">₱</span></div>
+          <div class="kpi-value" id="net-total">₱0.00</div>
+          <div class="kpi-foot">Kita minus gastos</div>
+        </article>
+        <article class="card kpi">
+          <div class="kpi-head"><span>Mga transaksyon</span><span class="kpi-icon" aria-hidden="true">≡</span></div>
+          <div class="kpi-value" id="transaction-count">0</div>
+          <div class="kpi-foot" id="collector-count">0 collector</div>
+        </article>
+      </section>
+
+      <section class="content-grid">
+        <article class="card panel">
+          <div class="panel-heading">
+            <div><h2>Grap ng kita at gastos bawat buwan</h2><p class="panel-caption" id="chart-caption">Pindutin ang buwan para i-filter</p></div>
+          </div>
+          <div class="chart" id="monthly-chart" role="img" aria-label="Bar chart ng kita at gastos bawat buwan"></div>
+          <div class="chart-legend"><span><i class="legend-dot" style="background:#087e77"></i>Kita</span><span><i class="legend-dot" style="background:#cb554c"></i>Gastos</span></div>
+        </article>
+        <article class="card panel">
+          <div class="panel-heading">
+            <div><h2>Grap ng kita bawat collector</h2><p class="panel-caption">Nakolekta sa napiling buwan</p></div>
+          </div>
+          <div id="collector-breakdown"></div>
+        </article>
+      </section>
+
+      <section class="card table-panel" aria-labelledby="transactions-heading">
+        <div class="table-top">
+          <div><h2 id="transactions-heading">Mga tala ng transaksyon</h2><p class="panel-caption" id="table-caption">Kita at gastos para sa napiling buwan</p></div>
+          <div class="table-actions">
+            <label class="visually-hidden" for="search-input">Maghanap ng transaksyon</label>
+            <input class="search" id="search-input" type="search" placeholder="⌕  Maghanap...">
+          </div>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>Petsa</th><th>Uri</th><th>Detalye</th><th>Collector</th><th>Halaga</th><th><span class="visually-hidden">Aksyon</span></th></tr></thead>
+            <tbody id="transaction-rows"></tbody>
+          </table>
+        </div>
+      </section>
+      <p class="footnote">Naka-save ang mga tala sa browser na ito lamang. I-download ang CSV para magkaroon ng backup o buksan sa spreadsheet.</p>
+      </div>
+
+      <div id="readings-view" hidden>
+        <section class="filters" aria-label="Mga filter ng reading">
+          <div class="field"><label for="reading-month-filter">Buwan</label><select id="reading-month-filter"></select></div>
+          <div class="field"><label for="reading-period-filter">Reading</label><select id="reading-period-filter"><option value="">Parehong reading</option><option value="10">Tuwing ika-10</option><option value="25">Tuwing ika-25</option></select></div>
+          <div class="field"><label for="reading-collector-filter">Taga-reading</label><select id="reading-collector-filter"><option value="">Lahat</option></select></div>
+          <button class="secondary" id="print-collection-button" type="button">▣ I-print ang paniningil</button>
+          <button class="secondary" id="export-backup-button" type="button">↓ I-backup ang data</button>
+          <label class="secondary" for="import-data-input">↑ I-import ang workbook data</label>
+          <input id="import-data-input" type="file" accept="application/json,.json" hidden>
+        </section>
+        <p class="reading-note">Dalawang reading bawat buwan (ika-10 at ika-25). Pumili ng taga-reading sa bawat entry para masubaybayan kapag nagpapalit ang naka-assign.</p>
+        <section class="reading-summary">
+          <article class="card reading-kpi"><span>Mga reading sa filter</span><strong id="reading-count">0</strong></article>
+          <article class="card reading-kpi"><span>Konsumo (m³)</span><strong id="reading-usage">0</strong></article>
+          <article class="card reading-kpi"><span>Kabuuang singil</span><strong id="reading-billed">₱0.00</strong></article>
+          <article class="card reading-kpi"><span>Mga consumer</span><strong id="consumer-count">0</strong></article>
+        </section>
+        <section class="card table-panel">
+          <div class="table-top">
+            <div><h2>Bi-monthly readings</h2><p class="panel-caption" id="reading-caption"></p></div>
+            <div class="table-actions"><label class="visually-hidden" for="reading-search">Maghanap ng consumer</label><input class="search" id="reading-search" type="search" placeholder="⌕  Pangalan o meter no."></div>
+          </div>
+          <div class="table-wrap"><table>
+            <thead><tr><th>Petsa</th><th>Consumer</th><th>Group / meter</th><th>Previous</th><th>Current</th><th>Konsumo</th><th>Status / rate</th><th>Singil</th><th>Taga-reading</th><th>Bayad</th><th><span class="visually-hidden">Aksyon</span></th></tr></thead>
+            <tbody id="reading-rows"></tbody>
+          </table></div>
+        </section>
+        <p class="footnote">Ang konsumo ay current reading minus previous reading. Kapag mas mababa ang current, lalabas itong “Suriin” sa halip na magpakita ng maling konsumo.</p>
+      </div>
+    </main>
+  </div>
+
+  <dialog id="transaction-dialog">
+    <form id="transaction-form">
+      <div class="dialog-head"><h2>Magdagdag ng tala</h2><button class="icon-button" id="close-dialog" type="button" aria-label="Isara">×</button></div>
+      <div class="dialog-body">
+        <div class="form-grid">
+          <div class="form-field"><label for="type-input">Uri ng tala</label><select id="type-input"><option value="income">Kita / nakolekta</option><option value="expense">Gastos</option></select></div>
+          <div class="form-field"><label for="date-input">Petsa</label><input id="date-input" type="date" required></div>
+        </div>
+        <div class="form-field"><label for="description-input">Pangalan o detalye</label><input id="description-input" type="text" maxlength="100" placeholder="Hal. Bayad sa tubig — Juan Dela Cruz" required></div>
+        <div class="form-grid">
+          <div class="form-field"><label for="collector-input">Collector</label><input id="collector-input" type="text" maxlength="60" list="collector-options" placeholder="Pangalan ng collector"><datalist id="collector-options"></datalist></div>
+          <div class="form-field"><label for="amount-input">Halaga (₱)</label><input id="amount-input" type="number" min="0.01" step="0.01" inputmode="decimal" placeholder="0.00" required></div>
+        </div>
+        <div class="form-field"><label for="note-input">Karagdagang tala (opsyonal)</label><input id="note-input" type="text" maxlength="120" placeholder="Hal. pamasahe, materyales"></div>
+        <div class="dialog-actions"><button class="secondary" id="cancel-button" type="button">Kanselahin</button><button class="primary" type="submit">I-save ang tala</button></div>
+      </div>
+    </form>
+  </dialog>
+
+  <dialog id="consumer-dialog">
+    <form id="consumer-form">
+      <div class="dialog-head"><h2>Magdagdag ng consumer</h2><button class="icon-button" id="close-consumer-dialog" type="button" aria-label="Isara">×</button></div>
+      <div class="dialog-body">
+        <div class="form-field"><label for="consumer-name">Pangalan</label><input id="consumer-name" type="text" maxlength="100" required></div>
+        <div class="form-grid">
+          <div class="form-field"><label for="consumer-meter">Meter no.</label><input id="consumer-meter" type="text" maxlength="30" placeholder="Opsyonal"></div>
+          <div class="form-field"><label for="consumer-group">Group</label><input id="consumer-group" type="text" maxlength="30" placeholder="Hal. GRP 1"></div>
+        </div>
+        <div class="form-grid">
+          <div class="form-field"><label for="consumer-status">Status / rate kada m³</label><select id="consumer-status">
+            <option value="member">Member · ₱55</option><option value="officer">Officer · ₱50</option>
+            <option value="delinquent">Delinquent member · ₱65</option><option value="nonmember">Non-member · ₱75</option>
+          </select></div>
+          <div class="form-field"><label for="consumer-collector">Nakatalagang taga-reading</label><input id="consumer-collector" type="text" maxlength="60" list="collector-options" placeholder="Pangalan"></div>
+        </div>
+        <div class="dialog-actions"><button class="secondary" id="cancel-consumer" type="button">Kanselahin</button><button class="primary" type="submit">I-save ang consumer</button></div>
+      </div>
+    </form>
+  </dialog>
+
+  <dialog id="reading-dialog">
+    <form id="reading-form">
+      <div class="dialog-head"><h2>Magdagdag ng reading</h2><button class="icon-button" id="close-reading-dialog" type="button" aria-label="Isara">×</button></div>
+      <div class="dialog-body">
+        <div class="form-field"><label for="reading-consumer">Consumer</label><select id="reading-consumer" required></select></div>
+        <div class="form-grid">
+          <div class="form-field"><label for="reading-entry-month">Buwan</label><select id="reading-entry-month"></select></div>
+          <div class="form-field"><label for="reading-entry-day">Reading date</label><select id="reading-entry-day"><option value="10">Ika-10</option><option value="25">Ika-25</option></select></div>
+        </div>
+        <div class="form-grid">
+          <div class="form-field"><label for="reading-previous">Previous reading</label><input id="reading-previous" type="number" min="0" step="1" required></div>
+          <div class="form-field"><label for="reading-current">Current reading</label><input id="reading-current" type="number" min="0" step="1" required></div>
+        </div>
+        <div class="form-grid">
+          <div class="form-field"><label for="reading-status">Status / rate kada m³</label><select id="reading-status">
+            <option value="member">Member · ₱55</option><option value="officer">Officer · ₱50</option>
+            <option value="delinquent">Delinquent member · ₱65</option><option value="nonmember">Non-member · ₱75</option>
+          </select></div>
+          <div class="form-field"><label>Konsumo × rate</label><div class="secondary" id="reading-bill-display">0 m³ · ₱0.00</div></div>
+        </div>
+        <div class="form-field"><label for="reading-collector">Taga-reading / collector sa entry na ito</label><input id="reading-collector" type="text" maxlength="60" list="collector-options" placeholder="Pangalan ng taga-reading" required></div>
+        <label class="form-field" style="display:flex;grid-template-columns:auto 1fr;align-items:center;gap:9px;color:#65767f;font-size:11px"><input id="reading-paid" type="checkbox" style="min-height:auto;width:16px"> Bayad na — idagdag ang singil bilang nakolektang kita</label>
+        <p class="panel-caption">Awtomatikong kukunin ang previous reading mula sa huling entry ng consumer. Puwede itong baguhin kung kinakailangan.</p>
+        <div class="dialog-actions"><button class="secondary" id="cancel-reading" type="button">Kanselahin</button><button class="primary" type="submit">I-save ang reading</button></div>
+      </div>
+    </form>
+  </dialog>
+
+  <script>
+    (() => {
+      "use strict";
+      const STORAGE_KEY = "tubig-finance-transactions-v1";
+      const CONSUMER_KEY = "tubig-finance-consumers-v1";
+      const READING_KEY = "tubig-finance-readings-v1";
+      const monthNames = ["Enero", "Pebrero", "Marso", "Abril", "Mayo", "Hunyo", "Hulyo", "Agosto", "Setyembre", "Oktubre", "Nobyembre", "Disyembre"];
+      const monthShort = ["Ene", "Peb", "Mar", "Abr", "May", "Hun", "Hul", "Ago", "Set", "Okt", "Nob", "Dis"];
+      const statusInfo = {
+        member: { label: "Member", rate: 55 },
+        officer: { label: "Officer", rate: 50 },
+        delinquent: { label: "Delinquent member", rate: 65 },
+        nonmember: { label: "Non-member", rate: 75 }
+      };
+      const peso = new Intl.NumberFormat("fil-PH", { style: "currency", currency: "PHP" });
+      const byId = (id) => document.getElementById(id);
+      const monthFilter = byId("month-filter");
+      const collectorFilter = byId("collector-filter");
+      const dialog = byId("transaction-dialog");
+      const form = byId("transaction-form");
+      let transactions = loadTransactions();
+      let consumers = loadStoredArray(CONSUMER_KEY, (item) =>
+        item && typeof item.id === "string" && typeof item.name === "string" &&
+        Object.hasOwn(statusInfo, item.status)
+      ).map((item) => ({
+        id: item.id, name: item.name, meter: String(item.meter || ""), group: String(item.group || ""),
+        status: item.status, collector: String(item.collector || "")
+      }));
+      let readings = loadStoredArray(READING_KEY, (item) =>
+        item && typeof item.id === "string" && typeof item.consumerId === "string" &&
+        typeof item.date === "string" && /^\d{4}-\d{2}-\d{2}$/.test(item.date) &&
+        Number.isFinite(Number(item.previous)) && Number.isFinite(Number(item.current))
+      ).map((item) => ({
+        id: item.id, consumerId: item.consumerId, date: item.date,
+        previous: Number(item.previous), current: Number(item.current),
+        collector: String(item.collector || ""), status: Object.hasOwn(statusInfo, item.status) ? item.status : "member",
+        rate: Number.isFinite(Number(item.rate)) ? Number(item.rate) : statusInfo.member.rate,
+        paid: item.paid === true,
+        ...(item.amountDue !== null && item.amountDue !== undefined && Number.isFinite(Number(item.amountDue))
+          ? { amountDue: Number(item.amountDue) } : {})
+      }));
+
+      function loadStoredArray(key, valid) {
+        try {
+          const saved = JSON.parse(localStorage.getItem(key) || "[]");
+          if (!Array.isArray(saved)) throw new Error("Hindi wastong format ng naka-save na data.");
+          return saved.filter(valid);
+        } catch (error) {
+          window.alert("Hindi mabasa ang data sa browser. " + error.message);
+          return [];
+        }
+      }
+
+      function saveStoredArray(key, values) {
+        try {
+          localStorage.setItem(key, JSON.stringify(values));
+          return true;
+        } catch (error) {
+          window.alert("Hindi na-save ang data sa browser. " + error.message);
+          return false;
+        }
+      }
+
+      function loadTransactions() {
+        try {
+          const saved = JSON.parse(localStorage.getItem(STORAGE_KEY) || "[]");
+          if (!Array.isArray(saved)) throw new Error("Hindi wastong format ng naka-save na tala.");
+          return saved.filter((item) =>
+            item && typeof item.id === "string" &&
+            (item.type === "income" || item.type === "expense") &&
+            typeof item.date === "string" && /^\d{4}-\d{2}-\d{2}$/.test(item.date) &&
+            typeof item.description === "string" &&
+            Number.isFinite(Number(item.amount)) && Number(item.amount) > 0
+          ).map((item) => ({
+            id: item.id, type: item.type, date: item.date, description: item.description,
+            collector: typeof item.collector === "string" ? item.collector : "",
+            amount: Number(item.amount), note: typeof item.note === "string" ? item.note : "",
+            readingId: typeof item.readingId === "string" ? item.readingId : ""
+          }));
+        } catch (error) {
+          window.alert("Hindi mabasa ang mga naka-save na tala. " + error.message);
+          return [];
+        }
+      }
+
+      function saveTransactions() {
+        try {
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(transactions));
+        } catch (error) {
+          window.alert("Hindi na-save ang tala sa browser. " + error.message);
+          return false;
+        }
+        return true;
+      }
+
+      function escapeHtml(value) {
+        return String(value).replace(/[&<>"']/g, (char) => ({
+          "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
+        })[char]);
+      }
+
+      function selectedMonth() { return monthFilter.value; }
+      function monthLabel(value) {
+        const [year, month] = value.split("-").map(Number);
+        return `${monthNames[month - 1]} ${year}`;
+      }
+      function dateLabel(value) {
+        const [year, month, day] = value.split("-").map(Number);
+        return `${day} ${monthShort[month - 1]} ${year}`;
+      }
+      function readingUsage(item) {
+        return item.current >= item.previous ? item.current - item.previous : null;
+      }
+      function readingBill(item) {
+        const usage = readingUsage(item);
+        if (usage === null) return null;
+        return Number.isFinite(item.amountDue) ? item.amountDue : usage * item.rate;
+      }
+      function consumerFor(id) { return consumers.find((item) => item.id === id); }
+      function latestReading(consumerId, beforeDate = "9999-99-99") {
+        return readings.filter((item) => item.consumerId === consumerId && item.date < beforeDate)
+          .sort((a, b) => b.date.localeCompare(a.date))[0] || null;
+      }
+      function filteredTransactions(includeSearch = false) {
+        const month = selectedMonth();
+        const collector = collectorFilter.value;
+        const query = includeSearch ? byId("search-input").value.trim().toLocaleLowerCase("fil") : "";
+        return transactions.filter((item) =>
+          item.date.startsWith(month) &&
+          (!collector || item.collector === collector) &&
+          (!query || `${item.description} ${item.collector} ${item.note} ${item.type}`.toLocaleLowerCase("fil").includes(query))
+        ).sort((a, b) => b.date.localeCompare(a.date) || b.id.localeCompare(a.id));
+      }
+      function summarize(items) {
+        return items.reduce((sum, item) => {
+          sum[item.type] += item.amount;
+          sum[item.type + "Count"]++;
+          return sum;
+        }, { income: 0, expense: 0, incomeCount: 0, expenseCount: 0 });
+      }
+
+      function updateFilterOptions() {
+        const previous = collectorFilter.value;
+        const collectors = [...new Set([
+          ...transactions.map((item) => item.collector.trim()),
+          ...consumers.map((item) => item.collector.trim()),
+          ...readings.map((item) => item.collector.trim())
+        ].filter(Boolean))]
+          .sort((a, b) => a.localeCompare(b, "fil"));
+        collectorFilter.innerHTML = '<option value="">Lahat ng collector</option>' +
+          collectors.map((name) => `<option value="${escapeHtml(name)}">${escapeHtml(name)}</option>`).join("");
+        if (collectors.includes(previous)) collectorFilter.value = previous;
+        byId("collector-options").innerHTML = collectors.map((name) => `<option value="${escapeHtml(name)}"></option>`).join("");
+        const readingPrevious = byId("reading-collector-filter").value;
+        byId("reading-collector-filter").innerHTML = '<option value="">Lahat</option>' +
+          collectors.map((name) => `<option value="${escapeHtml(name)}">${escapeHtml(name)}</option>`).join("");
+        if (collectors.includes(readingPrevious)) byId("reading-collector-filter").value = readingPrevious;
+      }
+
+      function renderSummary(items) {
+        const summary = summarize(items);
+        byId("income-total").textContent = peso.format(summary.income);
+        byId("expense-total").textContent = peso.format(summary.expense);
+        byId("net-total").textContent = peso.format(summary.income - summary.expense);
+        byId("income-count").textContent = `${summary.incomeCount} tala ng kita`;
+        byId("expense-count").textContent = `${summary.expenseCount} tala ng gastos`;
+        byId("transaction-count").textContent = String(items.length);
+        const collectors = new Set(items.map((item) => item.collector.trim()).filter(Boolean));
+        byId("collector-count").textContent = `${collectors.size} ${collectors.size === 1 ? "collector" : "collector"}`;
+      }
+
+      function renderChart() {
+        const year = selectedMonth().slice(0, 4);
+        byId("chart-caption").textContent = `Buod para sa ${year} · pindutin ang buwan para i-filter`;
+        const collector = collectorFilter.value;
+        const totals = Array.from({ length: 12 }, (_, index) => {
+          const key = `${year}-${String(index + 1).padStart(2, "0")}`;
+          return transactions.filter((item) => item.date.startsWith(key) && (!collector || item.collector === collector))
+            .reduce((sum, item) => {
+              sum[item.type] += item.amount;
+              return sum;
+            }, { income: 0, expense: 0 });
+        });
+        const max = Math.max(1, ...totals.flatMap((entry) => [entry.income, entry.expense]));
+        const selectedIndex = Number(selectedMonth().slice(5, 7)) - 1;
+        byId("monthly-chart").innerHTML = totals.map((entry, index) => {
+          const month = `${year}-${String(index + 1).padStart(2, "0")}`;
+          const height = (value) => value ? Math.max(3, (value / max) * 100) : 0;
+          const combined = entry.income + entry.expense;
+          const shortTotal = combined ? `${Math.round(combined / 1000)}k` : "—";
+          return `<div class="bar-month ${index === selectedIndex ? "selected" : ""}" data-month="${month}" tabindex="0" role="button" title="${monthNames[index]}: kita ${peso.format(entry.income)}, gastos ${peso.format(entry.expense)}" aria-label="${monthNames[index]}: kita ${peso.format(entry.income)}, gastos ${peso.format(entry.expense)}">
+            <span class="bar-value">${shortTotal}</span>
+            <div class="bar-pair">
+              <div class="bar-track"><span class="bar-fill income-fill" style="height:${height(entry.income)}%"></span></div>
+              <div class="bar-track"><span class="bar-fill expense-fill" style="height:${height(entry.expense)}%"></span></div>
+            </div><span class="bar-label">${monthShort[index]}</span></div>`;
+        }).join("");
+        byId("monthly-chart").querySelectorAll(".bar-month").forEach((bar) => {
+          const select = () => { monthFilter.value = bar.dataset.month; render(); };
+          bar.addEventListener("click", select);
+          bar.addEventListener("keydown", (event) => {
+            if (event.key === "Enter" || event.key === " ") { event.preventDefault(); select(); }
+          });
+        });
+      }
+
+      function renderCollectors(items) {
+        const totals = new Map();
+        items.filter((item) => item.type === "income" && item.collector.trim()).forEach((item) => {
+          totals.set(item.collector, (totals.get(item.collector) || 0) + item.amount);
+        });
+        const sorted = [...totals].sort((a, b) => b[1] - a[1]);
+        if (!sorted.length) {
+          byId("collector-breakdown").innerHTML = '<p class="empty-collectors">Wala pang tala ng kita na may pangalan ng collector sa buwang ito.</p>';
+          return;
+        }
+        const max = sorted[0][1];
+        byId("collector-breakdown").innerHTML = `<div class="collector-list">${sorted.map(([name, amount]) =>
+          `<div class="collector-row"><span class="collector-name" title="${escapeHtml(name)}">${escapeHtml(name)}</span><span class="collector-amount">${peso.format(amount)}</span><div class="collector-meter"><span style="width:${Math.max(2, amount / max * 100)}%"></span></div></div>`
+        ).join("")}</div>`;
+      }
+
+      function renderTransactions(items) {
+        byId("table-caption").textContent = `${monthLabel(selectedMonth())} · ${collectorFilter.value || "lahat ng collector"}`;
+        const rows = items.map((item) => `<tr>
+          <td>${dateLabel(item.date)}</td>
+          <td><span class="type-pill ${item.type === "income" ? "type-income" : "type-expense"}">${item.type === "income" ? "Kita" : "Gastos"}</span></td>
+          <td><div class="transaction-title">${escapeHtml(item.description)}</div>${item.note ? `<div class="transaction-sub">${escapeHtml(item.note)}</div>` : ""}</td>
+          <td>${escapeHtml(item.collector || "—")}</td>
+          <td class="${item.type === "income" ? "amount-income" : "amount-expense"}">${item.type === "income" ? "+" : "−"}${peso.format(item.amount)}</td>
+          <td><button class="icon-button delete-button" data-id="${escapeHtml(item.id)}" type="button" aria-label="Burahin ang ${escapeHtml(item.description)}" title="Burahin">×</button></td>
+        </tr>`).join("");
+        byId("transaction-rows").innerHTML = rows || `<tr><td class="empty-row" colspan="6">Wala pang transaksyon sa ${monthLabel(selectedMonth())}.<br>Pindutin ang <strong>Magdagdag ng tala</strong> para ilagay ang nakolektang kita o gastos.</td></tr>`;
+        byId("transaction-rows").querySelectorAll(".delete-button").forEach((button) => {
+          button.addEventListener("click", () => {
+            const item = transactions.find((entry) => entry.id === button.dataset.id);
+            if (!item || !window.confirm(`Burahin ang tala na "${item.description}"?`)) return;
+            transactions = transactions.filter((entry) => entry.id !== item.id);
+            if (saveTransactions()) render();
+          });
+        });
+      }
+
+      function render() {
+        updateFilterOptions();
+        const items = filteredTransactions();
+        renderSummary(items);
+        renderChart();
+        renderCollectors(items);
+        renderTransactions(filteredTransactions(true));
+        renderReadings();
+      }
+
+      function renderReadings() {
+        const month = byId("reading-month-filter").value;
+        const day = byId("reading-period-filter").value;
+        const collector = byId("reading-collector-filter").value;
+        const query = byId("reading-search").value.trim().toLocaleLowerCase("fil");
+        const filtered = readings.filter((item) => {
+          const consumer = consumerFor(item.consumerId);
+          const text = `${consumer?.name || ""} ${consumer?.meter || ""} ${consumer?.group || ""} ${item.collector}`.toLocaleLowerCase("fil");
+          return item.date.startsWith(month) &&
+            (!day || item.date.slice(-2) === day) &&
+            (!collector || item.collector === collector) &&
+            (!query || text.includes(query));
+        }).sort((a, b) => b.date.localeCompare(a.date) || a.id.localeCompare(b.id));
+        const usages = filtered.map(readingUsage).filter((value) => value !== null);
+        byId("reading-count").textContent = String(filtered.length);
+        byId("reading-usage").textContent = usages.reduce((sum, value) => sum + value, 0).toLocaleString("fil-PH");
+        byId("reading-billed").textContent = peso.format(filtered.reduce((sum, item) => sum + (readingBill(item) || 0), 0));
+        byId("consumer-count").textContent = String(consumers.length);
+        byId("reading-caption").textContent = `${monthLabel(month)} · ${day ? `ika-${day}` : "ika-10 at ika-25"} · ${collector || "lahat ng taga-reading"}`;
+        const rows = filtered.map((item) => {
+          const consumer = consumerFor(item.consumerId);
+          const usage = readingUsage(item);
+          const bill = readingBill(item);
+          return `<tr>
+            <td>${dateLabel(item.date)}</td>
+            <td><div class="reading-consumer">${escapeHtml(consumer?.name || "Consumer removed")}</div></td>
+            <td>${escapeHtml(consumer?.group || "—")} / ${escapeHtml(consumer?.meter || "—")}</td>
+            <td>${item.previous.toLocaleString("fil-PH")}</td><td>${item.current.toLocaleString("fil-PH")}</td>
+            <td>${usage === null ? '<span class="review-reading">Suriin</span>' : usage.toLocaleString("fil-PH") + " m³"}</td>
+            <td>${escapeHtml(statusInfo[item.status].label)} · ₱${item.rate}/m³</td>
+            <td>${bill === null ? "—" : peso.format(bill)}</td>
+            <td>${escapeHtml(item.collector || "—")}</td>
+            <td><button class="secondary payment-toggle" data-id="${escapeHtml(item.id)}" type="button" ${bill === 0 ? "disabled" : ""}>${item.paid ? "Bayad" : bill === 0 ? "Walang singil" : "Markahang bayad"}</button></td>
+            <td><button class="icon-button delete-reading" data-id="${escapeHtml(item.id)}" type="button" aria-label="Burahin ang reading ni ${escapeHtml(consumer?.name || "")}">×</button></td>
+          </tr>`;
+        }).join("");
+        byId("reading-rows").innerHTML = rows || `<tr><td class="empty-row" colspan="11">Walang reading sa ${monthLabel(month)} para sa filter na ito.</td></tr>`;
+        byId("reading-rows").querySelectorAll(".payment-toggle").forEach((button) => {
+          button.addEventListener("click", () => toggleReadingPayment(button.dataset.id));
+        });
+        byId("reading-rows").querySelectorAll(".delete-reading").forEach((button) => {
+          button.addEventListener("click", () => deleteReading(button.dataset.id));
+        });
+      }
+
+      function toggleReadingPayment(readingId) {
+        const item = readings.find((entry) => entry.id === readingId);
+        if (!item) return;
+        const amount = readingBill(item);
+        if (amount === null) {
+          window.alert("Suriin o itama muna ang reading: mas mababa ang current kaysa previous.");
+          return;
+        }
+        if (amount === 0 && !item.paid) {
+          window.alert("Walang singil sa reading na ito kaya hindi ito maidaragdag sa nakolektang kita.");
+          return;
+        }
+        const consumer = consumerFor(item.consumerId);
+        const previousTransactions = transactions;
+        const previousReadings = readings;
+        if (item.paid) {
+          if (!window.confirm("Alisin sa nakolektang kita ang bayad na ito?")) return;
+          transactions = transactions.filter((entry) => entry.readingId !== item.id);
+          readings = readings.map((entry) => entry.id === item.id ? { ...entry, paid: false } : entry);
+        } else {
+          if (!window.confirm(`Markahang bayad ang ${peso.format(amount)} para kay ${consumer?.name || "consumer"}?`)) return;
+          transactions = [...transactions, {
+            id: `reading-${item.id}`, readingId: item.id, type: "income", date: item.date,
+            description: `Bayad sa tubig — ${consumer?.name || "Consumer"}`,
+            collector: item.collector, amount,
+            note: `${readingUsage(item)} m³ × ₱${item.rate}/m³`
+          }];
+          readings = readings.map((entry) => entry.id === item.id ? { ...entry, paid: true } : entry);
+        }
+        if (!saveTransactions() || !saveStoredArray(READING_KEY, readings)) {
+          transactions = previousTransactions;
+          readings = previousReadings;
+          return;
+        }
+        render();
+      }
+
+      function deleteReading(readingId) {
+        const item = readings.find((entry) => entry.id === readingId);
+        if (!item || !window.confirm("Burahin ang reading na ito? Mawawala rin sa kita ang kaugnay na bayad kung mayroon.")) return;
+        const oldTransactions = transactions;
+        const oldReadings = readings;
+        transactions = transactions.filter((entry) => entry.readingId !== item.id);
+        readings = readings.filter((entry) => entry.id !== item.id);
+        if (!saveTransactions() || !saveStoredArray(READING_KEY, readings)) {
+          transactions = oldTransactions;
+          readings = oldReadings;
+          return;
+        }
+        render();
+      }
+
+      function exportCsv() {
+        const rows = filteredTransactions();
+        const quote = (value) => `"${String(value).replace(/"/g, '""')}"`;
+        const data = [["Petsa", "Uri", "Detalye", "Collector", "Halaga (PHP)", "Karagdagang tala"],
+          ...rows.map((item) => [item.date, item.type === "income" ? "Kita" : "Gastos", item.description, item.collector, item.amount.toFixed(2), item.note])];
+        const csv = "\uFEFF" + data.map((row) => row.map(quote).join(",")).join("\r\n");
+        const url = URL.createObjectURL(new Blob([csv], { type: "text/csv;charset=utf-8" }));
+        const link = document.createElement("a");
+        link.href = url;
+        link.download = `tubig-finance-${selectedMonth()}${collectorFilter.value ? "-collector" : ""}.csv`;
+        document.body.append(link);
+        link.click();
+        link.remove();
+        URL.revokeObjectURL(url);
+      }
+
+      function printCollectionList() {
+        const collector = byId("reading-collector-filter").value;
+        if (!collector) {
+          window.alert("Pumili muna ng isang taga-reading/collector para sa listahan.");
+          byId("reading-collector-filter").focus();
+          return;
+        }
+        const month = byId("reading-month-filter").value;
+        const day = byId("reading-period-filter").value;
+        const items = readings.filter((item) =>
+          item.date.startsWith(month) &&
+          (!day || item.date.slice(-2) === day) &&
+          item.collector === collector &&
+          !item.paid &&
+          readingBill(item) !== null &&
+          readingBill(item) > 0
+        ).sort((a, b) => {
+          const aName = consumerFor(a.consumerId)?.name || "";
+          const bName = consumerFor(b.consumerId)?.name || "";
+          return aName.localeCompare(bName, "fil");
+        });
+        if (!items.length) {
+          window.alert("Walang hindi pa bayad na singil para sa collector at filter na pinili.");
+          return;
+        }
+        const amount = items.reduce((sum, item) => sum + readingBill(item), 0);
+        const periodLabel = day ? `Ika-${day}` : "Ika-10 at ika-25";
+        const rows = items.map((item, index) => {
+          const consumer = consumerFor(item.consumerId);
+          return `<tr><td>${index + 1}</td><td>${escapeHtml(consumer?.name || "Consumer")}</td>
+            <td>${escapeHtml(consumer?.group || "—")} / ${escapeHtml(consumer?.meter || "—")}</td>
+            <td>${dateLabel(item.date)}</td><td>${item.previous}</td><td>${item.current}</td>
+            <td>${readingUsage(item)} m³</td><td>${escapeHtml(statusInfo[item.status].label)} · ₱${item.rate}</td>
+            <td class="money">${peso.format(readingBill(item))}</td><td class="signature"></td></tr>`;
+        }).join("");
+        const printWindow = window.open("", "_blank");
+        if (!printWindow) {
+          window.alert("Na-block ng browser ang print window. Payagan ang pop-up para sa dashboard na ito at subukan ulit.");
+          return;
+        }
+        printWindow.addEventListener("load", () => {
+          printWindow.focus();
+          printWindow.print();
+        }, { once: true });
+        printWindow.document.open();
+        printWindow.document.write(`<!doctype html><html lang="fil"><head><meta charset="utf-8"><title>Paniningil · ${escapeHtml(collector)}</title>
+          <style>
+            *{box-sizing:border-box}body{font:12px Arial,sans-serif;color:#172a31;margin:28px}
+            h1{font-size:21px;margin:0 0 5px}p{margin:5px 0;color:#53666d}
+            .meta{display:flex;justify-content:space-between;margin:18px 0}
+            table{width:100%;border-collapse:collapse}th,td{padding:8px 6px;border:1px solid #b7c2c5;text-align:left}
+            th{background:#eef4f4;font-size:10px;text-transform:uppercase}
+            .money{text-align:right;font-weight:bold;white-space:nowrap}.signature{min-width:100px}
+            .total{margin:16px 0;text-align:right;font-size:16px;font-weight:bold}
+            .notice{margin-top:24px;font-size:10px;color:#6c7a7f}
+            @media print{body{margin:12mm}button{display:none}}
+          </style></head><body>
+          <h1>Listahan ng paniningil sa tubig</h1>
+          <p>Consumer billing · ${escapeHtml(monthLabel(month))} · ${periodLabel}</p>
+          <div class="meta"><strong>Collector: ${escapeHtml(collector)}</strong><span>${items.length} hindi pa bayad</span></div>
+          <table><thead><tr><th>#</th><th>Consumer</th><th>Group / meter</th><th>Petsa</th><th>Previous</th><th>Current</th><th>m³</th><th>Status / rate</th><th>Singil</th><th>Lagda</th></tr></thead><tbody>${rows}</tbody></table>
+          <div class="total">Kabuuang paniningil: ${peso.format(amount)}</div>
+          <p class="notice">Markahang bayad ang mga nakolekta sa dashboard. Naka-save ang tala sa browser/device na ito.</p>
+          </body></html>`);
+        printWindow.document.close();
+      }
+
+      function downloadJson(name, data) {
+        const url = URL.createObjectURL(new Blob([JSON.stringify(data, null, 2)], { type: "application/json" }));
+        const link = document.createElement("a");
+        link.href = url;
+        link.download = name;
+        document.body.append(link);
+        link.click();
+        link.remove();
+        URL.revokeObjectURL(url);
+      }
+
+      async function importDataFile(file) {
+        try {
+          const data = JSON.parse(await file.text());
+          if (!data || !Array.isArray(data.consumers) || !Array.isArray(data.readings) ||
+              (data.transactions !== undefined && !Array.isArray(data.transactions))) {
+            throw new Error("Dapat may consumers at readings list ang JSON file.");
+          }
+          const incomingConsumers = data.consumers.filter((item) =>
+            item && typeof item.id === "string" && typeof item.name === "string" &&
+            Object.hasOwn(statusInfo, item.status)
+          ).map((item) => ({
+            id: item.id, name: item.name.trim(), meter: String(item.meter || ""),
+            group: String(item.group || ""), status: item.status, collector: String(item.collector || "")
+          }));
+          const incomingIds = new Set(incomingConsumers.map((item) => item.id));
+          const incomingReadings = data.readings.filter((item) =>
+            item && typeof item.id === "string" && incomingIds.has(item.consumerId) &&
+            /^\d{4}-\d{2}-\d{2}$/.test(item.date) &&
+            Number.isFinite(Number(item.previous)) && Number.isFinite(Number(item.current)) &&
+            Object.hasOwn(statusInfo, item.status)
+          ).map((item) => ({
+            id: item.id, consumerId: item.consumerId, date: item.date,
+            previous: Number(item.previous), current: Number(item.current), collector: String(item.collector || ""),
+            status: item.status, rate: Number.isFinite(Number(item.rate)) ? Number(item.rate) : statusInfo[item.status].rate,
+            paid: item.paid === true,
+            ...(item.amountDue !== null && item.amountDue !== undefined && Number.isFinite(Number(item.amountDue))
+              ? { amountDue: Number(item.amountDue) } : {})
+          }));
+          const incomingTransactions = (data.transactions || []).filter((item) =>
+            item && typeof item.id === "string" && (item.type === "income" || item.type === "expense") &&
+            /^\d{4}-\d{2}-\d{2}$/.test(item.date) &&
+            Number.isFinite(Number(item.amount)) && Number(item.amount) > 0
+          ).map((item) => ({
+            ...item, amount: Number(item.amount), collector: String(item.collector || ""),
+            note: String(item.note || ""), readingId: String(item.readingId || "")
+          }));
+          const knownConsumers = new Set(consumers.map((item) => item.id));
+          const knownReadings = new Set(readings.map((item) => item.id));
+          const knownTransactions = new Set(transactions.map((item) => item.id));
+          const newConsumers = incomingConsumers.filter((item) => !knownConsumers.has(item.id));
+          const newReadings = incomingReadings.filter((item) => !knownReadings.has(item.id));
+          const newTransactions = incomingTransactions.filter((item) => !knownTransactions.has(item.id));
+          if (!window.confirm(`I-import ang ${newConsumers.length} consumer, ${newReadings.length} reading, at ${newTransactions.length} transaksyon? Hindi buburahin ang kasalukuyang data.`)) return;
+          const old = { consumers, readings, transactions };
+          consumers = [...consumers, ...newConsumers];
+          readings = [...readings, ...newReadings];
+          transactions = [...transactions, ...newTransactions];
+          if (!saveStoredArray(CONSUMER_KEY, consumers) ||
+              !saveStoredArray(READING_KEY, readings) ||
+              !saveTransactions()) {
+            consumers = old.consumers;
+            readings = old.readings;
+            transactions = old.transactions;
+            return;
+          }
+          render();
+          window.alert("Tapos na ang pag-import. Nasa browser/device na ito ang data at hindi ito ipinapadala sa website.");
+        } catch (error) {
+          window.alert("Hindi ma-import ang file. " + error.message);
+        }
+      }
+
+      function populateMonths() {
+        const current = new Date();
+        const defaultMonth = "2026-12";
+        const firstYear = Math.min(2026, current.getFullYear());
+        const lastYear = Math.max(2026, current.getFullYear());
+        const options = [];
+        for (let year = firstYear; year <= lastYear; year++) {
+          for (let month = 1; month <= 12; month++) {
+            const value = `${year}-${String(month).padStart(2, "0")}`;
+            options.push(`<option value="${value}">${monthNames[month - 1]} ${year}</option>`);
+          }
+        }
+        monthFilter.innerHTML = options.join("");
+        byId("reading-month-filter").innerHTML = options.join("");
+        byId("reading-entry-month").innerHTML = options.join("");
+        monthFilter.value = defaultMonth;
+        byId("reading-month-filter").value = defaultMonth;
+        byId("reading-entry-month").value = defaultMonth;
+      }
+
+      function setPage(page) {
+        const readingsPage = page === "readings";
+        byId("finance-view").hidden = readingsPage;
+        byId("readings-view").hidden = !readingsPage;
+        byId("finance-actions").hidden = readingsPage;
+        byId("reading-actions").hidden = !readingsPage;
+        byId("nav-finance").classList.toggle("active", !readingsPage);
+        byId("nav-readings").classList.toggle("active", readingsPage);
+        byId("page-eyebrow").textContent = readingsPage ? "Consumer management · 2026" : "Ulat pinansyal · 2026";
+        byId("page-title").textContent = readingsPage ? "Consumers at bi-monthly readings" : "Dashboard ng kita at gastos";
+        byId("page-subtitle").textContent = readingsPage
+          ? "Ilagay ang readings tuwing ika-10 at ika-25, at piliin ang aktuwal na taga-reading."
+          : "Subaybayan ang nakolekta at nagastos kada buwan at collector.";
+        if (readingsPage) renderReadings();
+      }
+
+      function refreshReadingPreview() {
+        const status = byId("reading-status").value;
+        const rate = statusInfo[status].rate;
+        const previous = Number(byId("reading-previous").value);
+        const current = Number(byId("reading-current").value);
+        const valid = Number.isFinite(previous) && Number.isFinite(current) && current >= previous;
+        const usage = valid ? current - previous : 0;
+        byId("reading-bill-display").textContent = `${usage} m³ × ₱${rate} = ${peso.format(usage * rate)}`;
+      }
+
+      function openReadingDialog() {
+        if (consumers.length === 0) {
+          window.alert("Magdagdag o mag-import muna ng consumer.");
+          byId("consumer-dialog").showModal();
+          return;
+        }
+        byId("reading-form").reset();
+        const consumerSelect = byId("reading-consumer");
+        consumerSelect.innerHTML = [...consumers].sort((a, b) => a.name.localeCompare(b.name, "fil"))
+          .map((item) => `<option value="${escapeHtml(item.id)}">${escapeHtml(item.name)}${item.meter ? ` · #${escapeHtml(item.meter)}` : ""}</option>`).join("");
+        byId("reading-entry-month").value = byId("reading-month-filter").value || selectedMonth();
+        byId("reading-entry-day").value = byId("reading-period-filter").value || "10";
+        const consumer = consumerFor(consumerSelect.value);
+        const date = `${byId("reading-entry-month").value}-${byId("reading-entry-day").value}`;
+        const previous = latestReading(consumer.id, date);
+        byId("reading-previous").value = previous ? previous.current : 0;
+        byId("reading-current").value = "";
+        byId("reading-status").value = consumer.status;
+        byId("reading-collector").value = consumer.collector;
+        refreshReadingPreview();
+        byId("reading-dialog").showModal();
+      }
+
+      byId("add-button").addEventListener("click", () => {
+        byId("date-input").value = `${selectedMonth()}-${String(new Date().getDate()).padStart(2, "0")}`;
+        const lastDay = new Date(Number(selectedMonth().slice(0, 4)), Number(selectedMonth().slice(5, 7)), 0).getDate();
+        const dateInput = byId("date-input");
+        if (Number(dateInput.value.slice(-2)) > lastDay) dateInput.value = `${selectedMonth()}-${lastDay}`;
+        form.reset();
+        dateInput.value = `${selectedMonth()}-${String(Math.min(new Date().getDate(), lastDay)).padStart(2, "0")}`;
+        dialog.showModal();
+      });
+      byId("close-dialog").addEventListener("click", () => dialog.close());
+      byId("cancel-button").addEventListener("click", () => dialog.close());
+      dialog.addEventListener("click", (event) => { if (event.target === dialog) dialog.close(); });
+      form.addEventListener("submit", (event) => {
+        event.preventDefault();
+        const amount = Number(byId("amount-input").value);
+        if (!Number.isFinite(amount) || amount <= 0) {
+          byId("amount-input").setCustomValidity("Maglagay ng halagang higit sa sero.");
+          byId("amount-input").reportValidity();
+          return;
+        }
+        byId("amount-input").setCustomValidity("");
+        transactions.push({
+          id: `${Date.now()}-${Math.random().toString(36).slice(2, 9)}`,
+          type: byId("type-input").value,
+          date: byId("date-input").value,
+          description: byId("description-input").value.trim(),
+          collector: byId("collector-input").value.trim(),
+          amount,
+          note: byId("note-input").value.trim()
+        });
+        if (saveTransactions()) {
+          monthFilter.value = byId("date-input").value.slice(0, 7);
+          dialog.close();
+          form.reset();
+          render();
+        } else {
+          transactions.pop();
+        }
+      });
+      byId("amount-input").addEventListener("input", () => byId("amount-input").setCustomValidity(""));
+      monthFilter.addEventListener("change", render);
+      collectorFilter.addEventListener("change", render);
+      byId("search-input").addEventListener("input", () => renderTransactions(filteredTransactions(true)));
+      byId("export-button").addEventListener("click", exportCsv);
+      byId("print-collection-button").addEventListener("click", printCollectionList);
+      byId("nav-finance").addEventListener("click", () => setPage("finance"));
+      byId("nav-readings").addEventListener("click", () => setPage("readings"));
+      byId("add-reading-button").addEventListener("click", openReadingDialog);
+      byId("add-consumer-button").addEventListener("click", () => {
+        byId("consumer-form").reset();
+        byId("consumer-dialog").showModal();
+      });
+      byId("close-consumer-dialog").addEventListener("click", () => byId("consumer-dialog").close());
+      byId("cancel-consumer").addEventListener("click", () => byId("consumer-dialog").close());
+      byId("close-reading-dialog").addEventListener("click", () => byId("reading-dialog").close());
+      byId("cancel-reading").addEventListener("click", () => byId("reading-dialog").close());
+      byId("consumer-dialog").addEventListener("click", (event) => { if (event.target === event.currentTarget) event.currentTarget.close(); });
+      byId("reading-dialog").addEventListener("click", (event) => { if (event.target === event.currentTarget) event.currentTarget.close(); });
+      byId("consumer-form").addEventListener("submit", (event) => {
+        event.preventDefault();
+        const consumer = {
+          id: `consumer-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
+          name: byId("consumer-name").value.trim(),
+          meter: byId("consumer-meter").value.trim(),
+          group: byId("consumer-group").value.trim(),
+          status: byId("consumer-status").value,
+          collector: byId("consumer-collector").value.trim()
+        };
+        consumers.push(consumer);
+        if (saveStoredArray(CONSUMER_KEY, consumers)) {
+          byId("consumer-dialog").close();
+          render();
+        } else {
+          consumers.pop();
+        }
+      });
+      byId("reading-consumer").addEventListener("change", () => {
+        const consumer = consumerFor(byId("reading-consumer").value);
+        if (!consumer) return;
+        const date = `${byId("reading-entry-month").value}-${byId("reading-entry-day").value}`;
+        const previous = latestReading(consumer.id, date);
+        byId("reading-previous").value = previous ? previous.current : 0;
+        byId("reading-status").value = consumer.status;
+        byId("reading-collector").value = consumer.collector;
+        refreshReadingPreview();
+      });
+      ["reading-previous", "reading-current", "reading-status"].forEach((id) =>
+        byId(id).addEventListener("input", refreshReadingPreview)
+      );
+      byId("reading-entry-month").addEventListener("change", () => byId("reading-consumer").dispatchEvent(new Event("change")));
+      byId("reading-entry-day").addEventListener("change", () => byId("reading-consumer").dispatchEvent(new Event("change")));
+      byId("reading-form").addEventListener("submit", (event) => {
+        event.preventDefault();
+        const consumer = consumerFor(byId("reading-consumer").value);
+        const date = `${byId("reading-entry-month").value}-${byId("reading-entry-day").value}`;
+        const previous = Number(byId("reading-previous").value);
+        const current = Number(byId("reading-current").value);
+        if (!consumer || !Number.isInteger(previous) || !Number.isInteger(current) || previous < 0 || current < 0) {
+          window.alert("Maglagay ng valid na whole-number reading.");
+          return;
+        }
+        if (readings.some((item) => item.consumerId === consumer.id && item.date === date)) {
+          window.alert("May reading na ang consumer na ito sa petsang pinili. Burahin muna ang lumang entry bago palitan.");
+          return;
+        }
+        const collector = byId("reading-collector").value.trim();
+        if (!collector) {
+          window.alert("Ilagay ang taga-reading para sa entry na ito.");
+          return;
+        }
+        const status = byId("reading-status").value;
+        const reading = {
+          id: `reading-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
+          consumerId: consumer.id, date, previous, current, collector, status,
+          rate: statusInfo[status].rate, paid: byId("reading-paid").checked
+        };
+        const updatedConsumer = { ...consumer, collector, status };
+        const priorConsumers = consumers;
+        consumers = consumers.map((item) => item.id === consumer.id ? updatedConsumer : item);
+        readings = [...readings, reading];
+        if (reading.paid && readingBill(reading) !== null) {
+          transactions = [...transactions, {
+            id: `reading-${reading.id}`, readingId: reading.id, type: "income", date,
+            description: `Bayad sa tubig — ${consumer.name}`, collector,
+            amount: readingBill(reading), note: `${readingUsage(reading)} m³ × ₱${reading.rate}/m³`
+          }];
+        } else if (reading.paid) {
+          window.alert("Hindi maidaragdag sa kita ang bayad dahil mas mababa ang current kaysa previous.");
+          readings = readings.slice(0, -1);
+          consumers = priorConsumers;
+          return;
+        }
+        if (!saveStoredArray(CONSUMER_KEY, consumers) ||
+            !saveStoredArray(READING_KEY, readings) ||
+            !saveTransactions()) {
+          consumers = priorConsumers;
+          readings = readings.filter((item) => item.id !== reading.id);
+          transactions = transactions.filter((item) => item.readingId !== reading.id);
+          return;
+        }
+        byId("reading-month-filter").value = date.slice(0, 7);
+        monthFilter.value = date.slice(0, 7);
+        byId("reading-dialog").close();
+        render();
+      });
+      byId("reading-month-filter").addEventListener("change", renderReadings);
+      byId("reading-period-filter").addEventListener("change", renderReadings);
+      byId("reading-collector-filter").addEventListener("change", renderReadings);
+      byId("reading-search").addEventListener("input", renderReadings);
+      byId("export-backup-button").addEventListener("click", () =>
+        downloadJson("tubig-dashboard-backup.json", { formatVersion: 1, consumers, readings, transactions })
+      );
+      byId("import-data-input").addEventListener("change", (event) => {
+        const file = event.target.files?.[0];
+        if (file) importDataFile(file);
+        event.target.value = "";
+      });
+      populateMonths();
+      render();
+    })();
+  </script>
+</body>
+</html>
